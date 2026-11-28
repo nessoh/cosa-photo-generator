@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COSA Homecoming Photo Generator</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 25px 15px;
+  background: #f3f5fa;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+.container {
+  max-width: 500px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+}
+
+h2 {
+  color: #102c67;
+}
+
+p {
+  color: #666;
+  font-size: 14px;
+}
+
+canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 15px 0;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  background: #123b8b;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>COSA Alumni Homecoming 2026</h2>
+
+<p>
+Upload your photograph to create your
+personalised homecoming flyer.
+</p>
+
+<input
+  type="file"
+  id="photo"
+  accept="image/*"
+>
+
+<canvas id="flyer"
+  width="1145"
+  height="1275">
+</canvas>
+
+<button id="download" disabled>
+  Download My Flyer
+</button>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("flyer");
+const ctx = canvas.getContext("2d");
+
+const photoInput = document.getElementById("photo");
+const downloadBtn = document.getElementById("download");
+
+const template = new Image();
+template.src = "template.png";
+
+let uploadedPhoto = null;
+
+// Original flyer dimensions
+const W = 1145;
+const H = 1275;
+
+// Photo position inside the original flyer
+const photoArea = {
+  x: 77,
+  y: 392,
+  width: 410,
+  height: 445,
+  radius: 32
+};
+
+// Draw rounded photograph
+function drawRoundedPhoto(image) {
+
+  const {x, y, width, height, radius} = photoArea;
+
+  ctx.save();
+
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  ctx.clip();
+
+  // Crop image to fill the portrait area
+  const scale = Math.max(
+    width / image.width,
+    height / image.height
+  );
+
+  const sw = width / scale;
+  const sh = height / scale;
+
+  const sx = (image.width - sw) / 2;
+  const sy = (image.height - sh) / 2;
+
+  ctx.drawImage(
+    image,
+    sx, sy, sw, sh,
+    x, y, width, height
+  );
+
+  ctx.restore();
+}
+
+// Generate flyer
+function generateFlyer() {
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Draw original flyer
+  ctx.drawImage(template, 0, 0, W, H);
+
+  // Replace portrait
+  if (uploadedPhoto) {
+    drawRoundedPhoto(uploadedPhoto);
+  }
+
+  downloadBtn.disabled = !uploadedPhoto;
+}
+
+// Load original design
+template.onload = generateFlyer;
+
+template.onerror = () => {
+  alert("Could not load template.png");
+};
+
+// Handle photo upload
+photoInput.addEventListener("change", function(e) {
+
+  const file = e.target.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Please select an image.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+
+    const image = new Image();
+
+    image.onload = function() {
+
+      uploadedPhoto = image;
+      generateFlyer();
+
+    };
+
+    image.src = event.target.result;
+  };
+
+  reader.readAsDataURL(file);
+
+});
+
+// Download flyer
+downloadBtn.addEventListener("click", function() {
+
+  const link = document.createElement("a");
+
+  link.download = "COSA-Homecoming-2026.png";
+
+  link.href = canvas.toDataURL("image/png");
+
+  link.click();
+
+});
+
+</script>
+
+</body>
+</html>
